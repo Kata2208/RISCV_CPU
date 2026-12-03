@@ -15,10 +15,11 @@ module cpu (
     logic [31:0] instruction;
 
     // Decoder outputs
-    logic [2:0]  alu_op;
+    logic [3:0]  alu_op;
     logic        alu_src;
     logic        mem_read;
     logic        mem_write;
+    logic [2:0]  funct3;
     logic [1:0]  result_src;
     logic        reg_write;
     logic        branch;
@@ -111,6 +112,7 @@ module cpu (
         .alu_src    (alu_src),
         .mem_read   (mem_read),
         .mem_write  (mem_write),
+        .funct3     (funct3),
         .result_src (result_src),
         .reg_write  (reg_write),
         .branch     (branch),
@@ -146,6 +148,7 @@ module cpu (
         .clk(clk),
         .mem_write(mem_write),
         .mem_read(mem_read),
+        .funct3(funct3),
         .addr(alu_result),
         .write_data(rs2_data),
         .read_data(ram_read_data)

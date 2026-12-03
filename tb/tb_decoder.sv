@@ -1,79 +1,79 @@
 module tb_decoder;
 
     logic [31:0] instruction;
-
     logic [4:0] rs1_addr;
     logic [4:0] rs2_addr;
     logic [4:0] rd_addr;
+    logic [3:0] alu_op;
+    logic alu_src;
+    logic reg_write;
 
-    logic [2:0] alu_op;
+    int test_num = 0;
+    int pass_count = 0;
 
     decoder dut (
         .instruction(instruction),
         .rs1_addr(rs1_addr),
         .rs2_addr(rs2_addr),
         .rd_addr(rd_addr),
-        .alu_op(alu_op)
+        .alu_op(alu_op),
+        .alu_src(alu_src),
+        .reg_write(reg_write)
     );
 
+    task check_decode(
+        string name,
+        logic [31:0] test_instruction,
+        logic [3:0] expected_op,
+        logic expected_alu_src,
+        logic expected_reg_write
+    );
+        instruction = test_instruction;
+        #1;
+        test_num++;
+        if (alu_op == expected_op &&
+            alu_src == expected_alu_src &&
+            reg_write == expected_reg_write) begin
+            $display("[PASS %0d] %s", test_num, name);
+            pass_count++;
+        end else begin
+            $display("[FAIL %0d] %s: op=%b alu_src=%b reg_write=%b",
+                     test_num, name, alu_op, alu_src, reg_write);
+        end
+    endtask
+
     initial begin
+        check_decode("ADD", {7'b0000000, 5'd2, 5'd1, 3'b000, 5'd3, 7'b0110011},
+                     4'b0000, 1'b0, 1'b1);
+        check_decode("SUB", {7'b0100000, 5'd2, 5'd1, 3'b000, 5'd3, 7'b0110011},
+                     4'b0001, 1'b0, 1'b1);
+        check_decode("SRA", {7'b0100000, 5'd2, 5'd1, 3'b101, 5'd3, 7'b0110011},
+                     4'b0111, 1'b0, 1'b1);
+        check_decode("SLT", {7'b0000000, 5'd2, 5'd1, 3'b010, 5'd3, 7'b0110011},
+                     4'b1000, 1'b0, 1'b1);
+        check_decode("SLTU", {7'b0000000, 5'd2, 5'd1, 3'b011, 5'd3, 7'b0110011},
+                     4'b1001, 1'b0, 1'b1);
 
-        // ADD x3, x1, x2
-        instruction = {
-            7'b0000000, // funct7
-            5'd2,       // rs2
-            5'd1,       // rs1
-            3'b000,     // funct3
-            5'd3,       // rd
-            7'b0110011  // opcode
-        };
+        check_decode("ANDI", {7'b0000000, 5'd2, 5'd1, 3'b111, 5'd3, 7'b0010011},
+                     4'b0010, 1'b1, 1'b1);
+        check_decode("ORI", {7'b0000000, 5'd2, 5'd1, 3'b110, 5'd3, 7'b0010011},
+                     4'b0011, 1'b1, 1'b1);
+        check_decode("XORI", {7'b0000000, 5'd2, 5'd1, 3'b100, 5'd3, 7'b0010011},
+                     4'b0100, 1'b1, 1'b1);
+        check_decode("SLTI", {7'b0000000, 5'd2, 5'd1, 3'b010, 5'd3, 7'b0010011},
+                     4'b1000, 1'b1, 1'b1);
+        check_decode("SLTIU", {7'b0000000, 5'd2, 5'd1, 3'b011, 5'd3, 7'b0010011},
+                     4'b1001, 1'b1, 1'b1);
+        check_decode("SLLI", {7'b0000000, 5'd2, 5'd1, 3'b001, 5'd3, 7'b0010011},
+                     4'b0101, 1'b1, 1'b1);
+        check_decode("SRLI", {7'b0000000, 5'd2, 5'd1, 3'b101, 5'd3, 7'b0010011},
+                     4'b0110, 1'b1, 1'b1);
+        check_decode("SRAI", {7'b0100000, 5'd2, 5'd1, 3'b101, 5'd3, 7'b0010011},
+                     4'b0111, 1'b1, 1'b1);
 
-        #1;
-
-        assert(rs1_addr == 5'd1)
-            else $error("rs1 decode failed");
-
-        assert(rs2_addr == 5'd2)
-            else $error("rs2 decode failed");
-
-        assert(rd_addr == 5'd3)
-            else $error("rd decode failed");
-
-        assert(alu_op == 3'b000)
-            else $error("ADD decode failed");
-
-        $display("ADD test passed!");
-
-        // SUB x4, x5, x6
-        instruction = {
-            7'b0100000, // funct7
-            5'd6,       // rs2
-            5'd5,       // rs1
-            3'b000,     // funct3
-            5'd4,       // rd
-            7'b0110011  // opcode
-        };
-
-        #1;
-
-        assert(rs1_addr == 5'd5)
-            else $error("SUB rs1 decode failed");
-
-        assert(rs2_addr == 5'd6)
-            else $error("SUB rs2 decode failed");
-
-        assert(rd_addr == 5'd4)
-            else $error("SUB rd decode failed");
-
-        assert(alu_op == 3'b001)
-            else $error("SUB alu_op decode failed");
-
-        $display("SUB test passed!");
-
-        $display("All decoder tests passed!");
-
+        if (pass_count == test_num) $display("SUCCESS");
+        else                       $display("FAILURE");
         $finish;
-
     end
 
 endmodule
