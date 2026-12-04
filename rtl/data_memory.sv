@@ -12,9 +12,11 @@ module data_memory (
     logic [31:0] word;
     logic [7:0]  byte_val;
     logic [15:0] halfword_val;
+    string f;
 
     initial begin
         for (int i = 0; i < 64; i++) mem[i] = 32'd0;
+        if ($value$plusargs("DMEM=%s", f)) $readmemh(f, mem);
     end
 
     // Synchronous write with byte granularity
