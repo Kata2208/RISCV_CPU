@@ -27,3 +27,7 @@ sw/test.bin
 sw/test.elf
 sw/nm.txt
 sw/funcs.txt
+sw/*.elf
+sw/*.bin
+obj_dir/
+build.log
