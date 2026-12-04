@@ -7,6 +7,7 @@ module decoder (
 
     output logic [3:0]  alu_op,
     output logic        alu_src,
+    output logic        alu_a_src,
     output logic        mem_read,
     output logic        mem_write,
     output logic [2:0]  funct3,
@@ -32,9 +33,10 @@ module decoder (
         // Default control signals
         alu_op     = 4'b0000;
         alu_src    = 1'b0; // 0 = rs2_data, 1 = imm_out
+        alu_a_src  = 1'b0; // 0 = rs1_data, 1 = PC
         mem_read   = 1'b0;
         mem_write  = 1'b0;
-        result_src = 2'b00; // 00 = ALU, 01 = DMEM, 10 = PC + 4
+        result_src = 2'b00; // 00 = ALU, 01 = DMEM, 10 = PC + 4, 11 = imm_out
         reg_write  = 1'b0;
         branch     = 1'b0;
         jump       = 1'b0;
@@ -124,9 +126,23 @@ module decoder (
                 jalr       = 1'b1;    // target = ALU result (bit 0 gewist)
             end
 
+            // U-type instructions
+            7'b0110111: begin
+                reg_write  = 1'b1;
+                result_src = 2'b11;   // write-back = imm_out
+            end
+
+            7'b0010111: begin
+                reg_write = 1'b1;
+                alu_src   = 1'b1;
+                alu_a_src = 1'b1;     // ALU: PC + imm
+                alu_op    = 4'b0000;  // ADD
+            end
+
             default: begin
                 alu_op     = 4'b0000;
                 alu_src    = 1'b0;
+                alu_a_src  = 1'b0;
                 mem_read   = 1'b0;
                 mem_write  = 1'b0;
                 result_src = 2'b00;

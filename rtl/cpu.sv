@@ -17,6 +17,7 @@ module cpu (
     // Decoder outputs
     logic [3:0]  alu_op;
     logic        alu_src;
+    logic        alu_a_src;
     logic        mem_read;
     logic        mem_write;
     logic [2:0]  funct3;
@@ -38,6 +39,7 @@ module cpu (
     logic [31:0] rd_data;
 
     // ALU signals
+    logic [31:0] alu_a;
     logic [31:0] alu_b;
     logic [31:0] alu_result;
     logic        zero;
@@ -74,15 +76,17 @@ module cpu (
         else             next_pc = pc_plus_4;                  // Volgende instructie
     end
 
-    // ALU input B multiplexer
+    // ALU input multiplexers
+    assign alu_a = alu_a_src ? pc_out : rs1_data;
     assign alu_b = alu_src ? imm_out : rs2_data;
 
-    // Write-back multiplexer (3:1) voor rd_data
+    // Write-back multiplexer voor rd_data
     always_comb begin
         case (result_src)
             2'b00:   rd_data = alu_result;
             2'b01:   rd_data = ram_read_data;
             2'b10:   rd_data = pc_plus_4;
+            2'b11:   rd_data = imm_out;
             default: rd_data = alu_result;
         endcase
     end
@@ -110,6 +114,7 @@ module cpu (
         .rd_addr    (rd_addr),
         .alu_op     (alu_op),
         .alu_src    (alu_src),
+        .alu_a_src  (alu_a_src),
         .mem_read   (mem_read),
         .mem_write  (mem_write),
         .funct3     (funct3),
@@ -137,7 +142,7 @@ module cpu (
     );
 
     alu alu_inst (
-        .a(rs1_data),
+        .a(alu_a),
         .b(alu_b),
         .op(alu_op),
         .result(alu_result),

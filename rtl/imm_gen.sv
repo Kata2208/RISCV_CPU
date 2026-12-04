@@ -30,6 +30,12 @@ module imm_gen (
                 imm_out = {{11{instruction[31]}}, instruction[31], instruction[19:12], instruction[20], instruction[30:21], 1'b0};
             end
 
+            // U-type (LUI, AUIPC)
+            7'b0110111,
+            7'b0010111: begin
+                imm_out = {instruction[31:12], 12'b0};
+            end
+
             default: begin
                 imm_out = 32'd0;
             end
