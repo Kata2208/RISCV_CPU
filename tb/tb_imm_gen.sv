@@ -38,6 +38,10 @@ module tb_imm_gen;
         #1;
         check("B-type", 32'd8);
 
+        instruction = 32'hfe208ce3; // BEQ x1, x2, -8
+        #1;
+        check("B-type negative", 32'hFFFF_FFF8);
+
         instruction = 32'h008000ef; // JAL x1, +8
         #1;
         check("J-type", 32'd8);

@@ -10,6 +10,9 @@ module cpu (
     logic [31:0] next_pc;
     logic        pc_src;
     logic        branch_taken;
+    logic        eq;
+    logic        lt;
+    logic        ltu;
 
     // Instruction Memory signal
     logic [31:0] instruction;
@@ -51,15 +54,19 @@ module cpu (
     // Control & Datapath Logic
     // ====================
 
-    // Branch comparator (evalueert funct3 voor BEQ, BNE, BLT, BGE, BLTU, BGEU)
+    // Branch comparator
+    assign eq  = (rs1_data == rs2_data);
+    assign lt  = ($signed(rs1_data) < $signed(rs2_data));
+    assign ltu = (rs1_data < rs2_data);
+
     always_comb begin
         case (instruction[14:12])
-            3'b000:  branch_taken = (rs1_data == rs2_data);                   // BEQ
-            3'b001:  branch_taken = (rs1_data != rs2_data);                   // BNE
-            3'b100:  branch_taken = ($signed(rs1_data) <  $signed(rs2_data)); // BLT
-            3'b101:  branch_taken = ($signed(rs1_data) >= $signed(rs2_data)); // BGE
-            3'b110:  branch_taken = (rs1_data <  rs2_data);                   // BLTU
-            3'b111:  branch_taken = (rs1_data >= rs2_data);                   // BGEU
+            3'b000:  branch_taken = branch & eq;  // BEQ
+            3'b001:  branch_taken = branch & !eq; // BNE
+            3'b100:  branch_taken = branch & lt;   // BLT
+            3'b101:  branch_taken = branch & !lt;  // BGE
+            3'b110:  branch_taken = branch & ltu;  // BLTU
+            3'b111:  branch_taken = branch & !ltu; // BGEU
             default: branch_taken = 1'b0;
         endcase
     end

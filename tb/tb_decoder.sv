@@ -7,8 +7,11 @@ module tb_decoder;
     logic [3:0] alu_op;
     logic alu_src;
     logic alu_a_src;
+    logic [2:0] funct3;
     logic [1:0] result_src;
     logic reg_write;
+    logic mem_write;
+    logic branch;
 
     int test_num = 0;
     int pass_count = 0;
@@ -21,8 +24,11 @@ module tb_decoder;
         .alu_op(alu_op),
         .alu_src(alu_src),
         .alu_a_src(alu_a_src),
+        .funct3(funct3),
         .result_src(result_src),
-        .reg_write(reg_write)
+        .reg_write(reg_write),
+        .mem_write(mem_write),
+        .branch(branch)
     );
 
     task check_decode(
@@ -47,6 +53,25 @@ module tb_decoder;
         end else begin
             $display("[FAIL %0d] %s: op=%b alu_src=%b alu_a_src=%b result_src=%b reg_write=%b",
                      test_num, name, alu_op, alu_src, alu_a_src, result_src, reg_write);
+        end
+    endtask
+
+    task check_branch(string name, logic [2:0] expected_funct3);
+        instruction = {
+            1'b0, 6'b000000, 5'd2, 5'd1, expected_funct3,
+            4'b0000, 1'b0, 7'b1100011
+        };
+        #1;
+        test_num++;
+        if (branch == 1'b1 &&
+            reg_write == 1'b0 &&
+            mem_write == 1'b0 &&
+            funct3 == expected_funct3) begin
+            $display("[PASS %0d] %s", test_num, name);
+            pass_count++;
+        end else begin
+            $display("[FAIL %0d] %s: branch=%b reg_write=%b mem_write=%b funct3=%b",
+                     test_num, name, branch, reg_write, mem_write, funct3);
         end
     endtask
 
@@ -85,6 +110,13 @@ module tb_decoder;
                      4'b0000, 1'b0, 1'b0, 2'b11, 1'b1);
         check_decode("AUIPC", {20'h00001, 5'd2, 7'b0010111},
                      4'b0000, 1'b1, 1'b1, 2'b00, 1'b1);
+
+        check_branch("BEQ", 3'b000);
+        check_branch("BNE", 3'b001);
+        check_branch("BLT", 3'b100);
+        check_branch("BGE", 3'b101);
+        check_branch("BLTU", 3'b110);
+        check_branch("BGEU", 3'b111);
 
         if (pass_count == test_num) $display("SUCCESS");
         else                       $display("FAILURE");
