@@ -1,4 +1,6 @@
-module cpu (
+module cpu #(
+    parameter string HEX_FILE = "program.hex"
+) (
     input logic clk,
     input logic reset
 );
@@ -109,7 +111,9 @@ module cpu (
         .pc_out(pc_out)
     );
 
-    instruction_memory imem_inst (
+    instruction_memory #(
+        .HEX_FILE(HEX_FILE)
+    ) imem_inst (
         .addr(pc_out),
         .instruction(instruction)
     );
